@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOURA VENDAS</title>
+<style>
+  * {margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif;}
+  body {display:flex;height:100vh;overflow:hidden;background:#f0f2f5;color:#333;}
+  #sidebar {width:220px;background:#1e1e2f;color:#fff;display:flex;flex-direction:column;}
+  #sidebar h2 {text-align:center;padding:20px 0;font-size:20px;background:#111;}
+  #sidebar ul {list-style:none;flex:1;}
+  #sidebar ul li {padding:15px 20px;cursor:pointer;display:flex;align-items:center;gap:10px;}
+  #sidebar ul li:hover, #sidebar ul li.active {background:#3b3b5e;}
+  #main {flex:1;overflow-y:auto;padding:20px;}
+  .tab {display:none;}
+  .tab.active {display:block;}
+  h3 {margin-bottom:10px;}
+  .card {background:#fff;padding:15px;margin-bottom:20px;border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+  input, select, textarea {width:100%;padding:8px;margin-top:5px;margin-bottom:10px;border:1px solid #ccc;border-radius:5px;}
+  button {padding:8px 15px;border:none;border-radius:5px;background:#1e90ff;color:#fff;cursor:pointer;margin-top:5px;}
+  button.red {background:#ff4d4f;}
+  table {width:100%;border-collapse:collapse;margin-top:10px;}
+  th, td {padding:8px;border:1px solid #ddd;text-align:center;}
+  img.product-img {width:50px;height:50px;object-fit:cover;}
+  .flex {display:flex;gap:10px;align-items:center;}
+  .space-between {justify-content:space-between;}
+  .badge {padding:3px 6px;border-radius:5px;color:#fff;}
+  .badge.low {background:#ff4d4f;}
+  .badge.normal {background:#28a745;}
+  #loginCard {width:300px;margin:auto;margin-top:100px;padding:20px;background:#fff;border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,0.2);}
+  #sidebar .top-actions {padding:10px;text-align:center;border-top:1px solid rgba(255,255,255,0.05);}
+  .small {font-size:12px;padding:6px 10px;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="tab active">
+  <div id="loginCard">
+    <h3>SISTEMA DE  VENDAS</h3>
+    <label>Email:</label>
+    <input type="text" id="loginEmail">
+    <label>Senha:</label>
+    <input type="password" id="loginPassword">
+    <button onclick="login()">Entrar</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar" style="display:none;">
+  <h2>NOME DA SUA LOJA </h2>
+  <ul>
+    <li class="active" onclick="switchTab('dashboard')">🏠 Dashboard</li>
+    <li onclick="switchTab('products')">📦 Produtos</li>
+    <li onclick="switchTab('clients')">👥 Clientes</li>
+    <li onclick="switchTab('users')">🧑 Usuários</li>
+    <li onclick="switchTab('sales')">💰 Vendas</li>
+    <li onclick="switchTab('reports')">📊 Relatórios</li>
+    <li onclick="switchTab('labels')">🏷️ Etiquetas</li>
+    <li onclick="switchTab('settings')">⚙️ Configurações</li>
+  </ul>
+  <div class="top-actions">
+    <div id="loggedUserName" style="margin-bottom:8px;font-size:13px;"></div>
+    <button class="small" onclick="logout()">Sair</button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="main" style="display:none;">
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="tab active">
+    <h3>Dashboard</h3>
+    <div class="card">
+      <div class="flex space-between">
+        <div>
+          <h4>Total Produtos</h4>
+          <span id="dashboardProducts">0</span>
+        </div>
+        <div>
+          <h4>Total Clientes</h4>
+          <span id="dashboardClients">0</span>
+        </div>
+        <div>
+          <h4>Total Vendas</h4>
+          <span id="dashboardSales">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div id="products" class="tab">
+    <h3>Produtos</h3>
+    <div class="card">
+      <input type="hidden" id="productEditId">
+      <label>Nome do Produto</label>
+      <input type="text" id="productName">
+      <label>Código</label>
+      <input type="text" id="productCode">
+      <label>Preço</label>
+      <input type="number" id="productPrice" step="0.01">
+      <label>Estoque</label>
+      <input type="number" id="productStock">
+      <label>Imagem (opcional)</label>
+      <input type="file" id="productImage" accept="image/*">
+      <div style="margin-bottom:10px;"><img id="previewProductImage" style="max-width:120px;display:none;border-radius:6px;border:1px solid #ddd;"></div>
+      <button onclick="saveProduct()">Salvar Produto</button>
+    </div>
+    <div class="card">
+      <h4>Lista de Produtos</h4>
+      <table id="productsTable">
+        <thead>
+          <tr><th>Imagem</th><th>Código</th><th>Nome</th><th>Preço</th><th>Estoque</th><th>Ação</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CLIENTS -->
+  <div id="clients" class="tab">
+    <h3>Clientes</h3>
+    <div class="card">
+      <input type="hidden" id="clientEditId">
+      <label>Nome</label>
+      <input type="text" id="clientName">
+      <label>Telefone</label>
+      <input type="text" id="clientPhone">
+      <label>Email</label>
+      <input type="email" id="clientEmail">
+      <label>CEP</label>
+      <input type="text" id="clientCep">
+      <label>Endereço</label>
+      <input type="text" id="clientAddress">
+      <button onclick="fetchAddress()">Buscar CEP</button>
+      <button onclick="saveClient()">Salvar Cliente</button>
+    </div>
+    <div class="card">
+      <h4>Lista de Clientes</h4>
+      <ul id="clientsList"></ul>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <div id="users" class="tab">
+    <h3>Usuários</h3>
+    <div class="card">
+      <input type="hidden" id="userEditId">
+      <label>Nome</label>
+      <input type="text" id="userName">
+      <label>Email</label>
+      <input type="email" id="userEmail">
+      <label>Senha</label>
+      <input type="password" id="userPassword">
+      <label>Perfil</label>
+      <select id="userRole">
+        <option value="vendedor">Vendedor</option>
+        <option value="admin">Admin</option>
+      </select>
+      <button onclick="saveUser()">Salvar Usuário</button>
+    </div>
+    <div class="card">
+      <h4>Lista de Usuários</h4>
+      <ul id="usersList"></ul>
+    </div>
+  </div>
+
+  <!-- SALES -->
+  <div id="sales" class="tab">
+    <h3>Vendas</h3>
+    <div class="card">
+      <label>Cliente</label>
+      <select id="selectClient"></select>
+      <label>Vendedor</label>
+      <select id="selectSeller"></select>
+      <label>Produto</label>
+      <select id="selectProduct"></select>
+      <label>Quantidade</label>
+      <input type="number" id="saleQty">
+      <label>Pagamento</label>
+      <select id="paymentMethod">
+        <option value="PIX">PIX</option>
+        <option value="Cartão">Cartão</option>
+        <option value="Dinheiro">Dinheiro</option>
+      </select>
+      <div style="margin-top:8px;">
+        <button onclick="addSaleItem()">Adicionar à Venda</button>
+        <button onclick="finalizeSale()">Finalizar Venda (Gerar cupom)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Itens da Venda</h4>
+      <table id="saleTable">
+        <thead><tr><th>Produto</th><th>Qtd</th><th>Preço</th><th>Total</th><th>Ação</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <h4>Total: R$ <span id="saleTotal">0.00</span></h4>
+    </div>
+
+    <div class="card">
+      <h4>Vendas Realizadas</h4>
+      <div style="display:flex;gap:10px;">
+        <div style="flex:1">
+          <label>Data Inicial</label>
+          <input type="date" id="salesFilterStart">
+        </div>
+        <div style="flex:1">
+          <label>Data Final</label>
+          <input type="date" id="salesFilterEnd">
+        </div>
+        <div style="flex:1">
+          <label>Vendedor</label>
+          <select id="salesFilterSeller"><option value="">Todos</option></select>
+        </div>
+        <div style="align-self:flex-end;">
+          <button onclick="loadSalesList()">Filtrar</button>
+        </div>
+      </div>
+      <table id="salesListTable">
+        <thead><tr><th>ID</th><th>Data</th><th>Vendedor</th><th>Cliente</th><th>Total</th><th>Comissão</th><th>Ações</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div id="reports" class="tab">
+    <h3>Relatórios</h3>
+    <div class="card">
+      <label>Data Inicial</label>
+      <input type="date" id="reportStart">
+      <label>Data Final</label>
+      <input type="date" id="reportEnd">
+      <label>Vendedor</label>
+      <select id="reportVendor"></select>
+      <button onclick="generateReport()">Gerar Relatório</button>
+    </div>
+    <div class="card">
+      <h4>Relatório de Vendas (com lucro e comissão)</h4>
+      <table id="reportTable">
+        <thead><tr><th>Data</th><th>Vendedor</th><th>Cliente</th><th>Total</th><th>Comissão</th><th>Lucro</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h4>Relatório de Estoque</h4>
+      <button onclick="loadStockReport()">Carregar Estoque</button>
+      <table id="stockTable">
+        <thead><tr><th>Produto</th><th>Código</th><th>Estoque</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- LABELS -->
+  <div id="labels" class="tab">
+    <h3>Etiquetas</h3>
+    <div class="card">
+      <label>Logo (opcional)</label>
+      <input type="file" id="labelLogo" accept="image/*">
+      <label>Texto da Etiqueta</label>
+      <textarea id="labelText" rows="5"></textarea>
+      <label>Tamanho da fonte</label>
+      <input type="number" id="labelFontSize" value="12">
+      <label>Negrito</label>
+      <select id="labelBold">
+        <option value="normal">Normal</option>
+        <option value="bold">Negrito</option>
+      </select>
+      <label>Alinhamento</label>
+      <select id="labelAlign">
+        <option value="left">Esquerda</option>
+        <option value="center">Centralizado</option>
+        <option value="right">Direita</option>
+      </select>
+      <div style="display:flex;gap:8px;">
+        <button onclick="printLabel()">Imprimir Etiqueta (Preview)</button>
+        <button onclick="clearLabelPreview()">Limpar</button>
+      </div>
+    </div>
+    <div class="card">
+      <h4>Preview da Etiqueta</h4>
+      <div id="labelPreview" style="min-height:80px;border:1px dashed #ccc;padding:10px;"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="settings" class="tab">
+    <h3>Configurações</h3>
+    <div class="card">
+      <p>Desenvolvido por Ricardo Moura </p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let currentUser = null;
+let saleItems = [];
+
+// -------------------- UI: Switch tabs --------------------
+function switchTab(tabName){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(tabName).classList.add('active');
+  document.querySelectorAll('#sidebar ul li').forEach(li=>li.classList.remove('active'));
+  const li = Array.from(document.querySelectorAll('#sidebar ul li')).find(el => el.getAttribute('onclick')?.includes(`'${tabName}'`));
+  if(li) li.classList.add('active');
+  if(tabName==='dashboard') loadDashboard();
+  if(tabName==='products') loadProducts();
+  if(tabName==='clients') loadClients();
+  if(tabName==='users') loadUsers();
+  if(tabName==='sales') loadSales();
+  if(tabName==='reports') loadReportVendors();
+  if(tabName==='labels') {/*nothing*/}
+}
+
+// -------------------- AUTH --------------------
+async function login(){
+  const email=document.getElementById('loginEmail').value;
+  const password=document.getElementById('loginPassword').value;
+  try{
+    const res = await fetch('http://localhost:3000/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+    if(res.ok){
+      currentUser = await res.json();
+      document.getElementById('login').style.display='none';
+      document.getElementById('sidebar').style.display='flex';
+      document.getElementById('main').style.display='block';
+      document.getElementById('loggedUserName').innerText = `Usuário: ${currentUser.name} (${currentUser.role})`;
+      loadDashboard();
+    } else {
+      alert('Login inválido');
+    }
+  }catch(e){ alert('Erro ao conectar com o servidor'); console.error(e); }
+}
+
+async function logout(){
+  currentUser = null;
+  document.getElementById('login').style.display='block';
+  document.getElementById('sidebar').style.display='none';
+  document.getElementById('main').style.display='none';
+  document.getElementById('loginEmail').value='';
+  document.getElementById('loginPassword').value='';
+}
+
+// -------------------- PRODUCTS --------------------
+async function loadProducts(){
+  try{
+    const res = await fetch('http://localhost:3000/products');
+    const products = await res.json();
+    const tbody = document.querySelector('#productsTable tbody');
+    tbody.innerHTML='';
+    products.forEach(p=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${p.imgData ? '<img src="'+p.imgData+'" class="product-img">' : ''}</td>
+                      <td>${p.code||''}</td>
+                      <td>${p.name||''}</td>
+                      <td>${(p.price||0).toFixed(2)}</td>
+                      <td>${p.stock||0}</td>
+                      <td>
+                        <button onclick="editProduct(${p.id})">Editar</button>
+                        <button class="red" onclick="deleteProduct(${p.id})">Excluir</button>
+                      </td>`;
+      tbody.appendChild(tr);
+    });
+  }catch(e){ console.error(e); alert('Erro ao carregar produtos'); }
+}
+
+document.getElementById('productImage')?.addEventListener('change', function(e){
+  const f = e.target.files[0];
+  if(!f) { document.getElementById('previewProductImage').style.display='none'; return; }
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const img = document.getElementById('previewProductImage');
+    img.src = ev.target.result;
+    img.style.display='block';
+  };
+  reader.readAsDataURL(f);
+});
+
+async function saveProduct(){
+  const id=document.getElementById('productEditId').value;
+  const name=document.getElementById('productName').value;
+  const code=document.getElementById('productCode').value;
+  const price=parseFloat(document.getElementById('productPrice').value||0);
+  const stock=parseInt(document.getElementById('productStock').value||0);
+  const file=document.getElementById('productImage').files[0];
+  let imgData='';
+  if(file){
+    imgData = await new Promise(r=>{
+      const reader=new FileReader();
+      reader.onload=e=>r(e.target.result);
+      reader.readAsDataURL(file);
+    });
+  }
+  const method = id ? 'PUT' : 'POST';
+  const url = id ? `http://localhost:3000/products/${id}` : 'http://localhost:3000/products';
+  // If editing and no new img uploaded, we must keep existing image. Backend will handle if empty.
+  await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify({name,code,price,stock,imgData})});
+  // limpar form
+  document.getElementById('productEditId').value='';
+  document.getElementById('productName').value='';
+  document.getElementById('productCode').value='';
+  document.getElementById('productPrice').value='';
+  document.getElementById('productStock').value='';
+  document.getElementById('productImage').value='';
+  document.getElementById('previewProductImage').style.display='none';
+  loadProducts();
+}
+
+async function editProduct(id){
+  const res = await fetch(`http://localhost:3000/products/${id}`);
+  const p = await res.json();
+  document.getElementById('productEditId').value=p.id;
+  document.getElementById('productName').value=p.name;
+  document.getElementById('productCode').value=p.code;
+  document.getElementById('productPrice').value=p.price;
+  document.getElementById('productStock').value=p.stock;
+  if(p.imgData){
+    document.getElementById('previewProductImage').src=p.imgData;
+    document.getElementById('previewProductImage').style.display='block';
+  } else {
+    document.getElementById('previewProductImage').style.display='none';
+  }
+}
+
+async function deleteProduct(id){
+  if(confirm('Deseja realmente excluir?')){
+    await fetch(`http://localhost:3000/products/${id}`,{method:'DELETE'});
+    loadProducts();
+  }
+}
+
+// -------------------- CLIENTS --------------------
+async function loadClients(){
+  const res = await fetch('http://localhost:3000/clients');
+  const clients = await res.json();
+  const list = document.getElementById('clientsList');
+  list.innerHTML='';
+  clients.forEach(c=>{
+    const li=document.createElement('li');
+    li.innerHTML=`${c.name} - ${c.phone} 
+                 <button onclick="editClient(${c.id})">Editar</button>
+                 <button class="red" onclick="deleteClient(${c.id})">Excluir</button>`;
+    list.appendChild(li);
+  });
+  const select = document.getElementById('selectClient');
+  select.innerHTML='<option value="">Selecionar</option>';
+  clients.forEach(c=>select.innerHTML+=`<option value="${c.id}">${c.name}</option>`);
+}
+
+async function saveClient(){
+  const id=document.getElementById('clientEditId').value;
+  const name=document.getElementById('clientName').value;
+  const phone=document.getElementById('clientPhone').value;
+  const email=document.getElementById('clientEmail').value;
+  const address=document.getElementById('clientAddress').value;
+  const method = id ? 'PUT' : 'POST';
+  const url = id ? `http://localhost:3000/clients/${id}` : 'http://localhost:3000/clients';
+  await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify({name,phone,email,address})});
+  // limpar form
+  document.getElementById('clientEditId').value='';
+  document.getElementById('clientName').value='';
+  document.getElementById('clientPhone').value='';
+  document.getElementById('clientEmail').value='';
+  document.getElementById('clientCep').value='';
+  document.getElementById('clientAddress').value='';
+  loadClients();
+}
+
+async function editClient(id){
+  const res = await fetch(`http://localhost:3000/clients/${id}`);
+  const c = await res.json();
+  document.getElementById('clientEditId').value=c.id;
+  document.getElementById('clientName').value=c.name;
+  document.getElementById('clientPhone').value=c.phone;
+  document.getElementById('clientEmail').value=c.email;
+  document.getElementById('clientAddress').value=c.address;
+}
+
+async function deleteClient(id){
+  if(confirm('Deseja realmente excluir?')){
+    await fetch(`http://localhost:3000/clients/${id}`,{method:'DELETE'});
+    loadClients();
+  }
+}
+
+// -------------------- USERS --------------------
+async function loadUsers(){
+  const res = await fetch('http://localhost:3000/users');
+  const users = await res.json();
+  const list = document.getElementById('usersList');
+  list.innerHTML='';
+  const select = document.getElementById('reportVendor');
+  const sellerSelect = document.getElementById('selectSeller');
+  const salesFilterSeller = document.getElementById('salesFilterSeller');
+  select.innerHTML='<option value="">Todos</option>';
+  sellerSelect.innerHTML='<option value="">Selecionar Vendedor</option>';
+  salesFilterSeller.innerHTML='<option value="">Todos</option>';
+  users.forEach(u=>{
+    const li=document.createElement('li');
+    li.innerHTML=`${u.name} - ${u.role} 
+                 <button onclick="editUser(${u.id})">Editar</button>
+                 <button class="red" onclick="deleteUser(${u.id})">Excluir</button>`;
+    list.appendChild(li);
+    select.innerHTML+=`<option value="${u.id}">${u.name}</option>`;
+    sellerSelect.innerHTML+=`<option value="${u.id}">${u.name}</option>`;
+    salesFilterSeller.innerHTML+=`<option value="${u.id}">${u.name}</option>`;
+  });
+}
+
+async function saveUser(){
+  const id=document.getElementById('userEditId').value;
+  const name=document.getElementById('userName').value;
+  const email=document.getElementById('userEmail').value;
+  const password=document.getElementById('userPassword').value;
+  const role=document.getElementById('userRole').value;
+  const method = id ? 'PUT' : 'POST';
+  const url = id ? `http://localhost:3000/users/${id}` : 'http://localhost:3000/users';
+  await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password,role})});
+  // limpar form
+  document.getElementById('userEditId').value='';
+  document.getElementById('userName').value='';
+  document.getElementById('userEmail').value='';
+  document.getElementById('userPassword').value='';
+  document.getElementById('userRole').value='vendedor';
+  loadUsers();
+}
+
+async function editUser(id){
+  const res = await fetch(`http://localhost:3000/users/${id}`);
+  const u = await res.json();
+  document.getElementById('userEditId').value=u.id;
+  document.getElementById('userName').value=u.name;
+  document.getElementById('userEmail').value=u.email;
+  document.getElementById('userPassword').value=u.password;
+  document.getElementById('userRole').value=u.role;
+}
+
+async function deleteUser(id){
+  if(confirm('Deseja realmente excluir?')){
+    await fetch(`http://localhost:3000/users/${id}`,{method:'DELETE'});
+    loadUsers();
+  }
+}
+
+// -------------------- SALES --------------------
+async function loadSales(){
+  await loadClients();
+  await loadUsers();
+  const res = await fetch('http://localhost:3000/products');
+  const products = await res.json();
+  const select = document.getElementById('selectProduct');
+  select.innerHTML='<option value="">Selecionar</option>';
+  products.forEach(p=>select.innerHTML+=`<option value="${p.id}" data-price="${p.price}">${p.name} - R$ ${p.price}</option>`);
+  saleItems=[];
+  updateSaleTable();
+  loadSalesList(); // carregar lista de vendas também
+}
+
+function addSaleItem(){
+  const productSelect = document.getElementById('selectProduct');
+  const productId = productSelect.value;
+  if(!productId) return alert('Selecione um produto');
+  const selectedOption = productSelect.selectedOptions[0];
+  const productName = selectedOption.text.split(' - ')[0];
+  const price = parseFloat(selectedOption.dataset.price||0);
+  const qty = parseInt(document.getElementById('saleQty').value||0);
+  if(!qty || qty<=0) return alert('Informe quantidade válida');
+  saleItems.push({productId:parseInt(productId),productName,qty,price,total:qty*price});
+  updateSaleTable();
+}
+
+function updateSaleTable(){
+  const tbody=document.querySelector('#saleTable tbody');
+  tbody.innerHTML='';
+  let total=0;
+  saleItems.forEach((item,i)=>{
+    total+=item.total;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${item.productName}</td><td>${item.qty}</td><td>${item.price.toFixed(2)}</td><td>${item.total.toFixed(2)}</td>
+                  <td><button class="red" onclick="removeSaleItem(${i})">Excluir</button></td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('saleTotal').innerText=total.toFixed(2);
+}
+
+function removeSaleItem(i){
+  saleItems.splice(i,1);
+  updateSaleTable();
+}
+
+async function finalizeSale(){
+  const clientId=document.getElementById('selectClient').value;
+  const sellerId=document.getElementById('selectSeller').value || (currentUser ? currentUser.id : null);
+  const payment=document.getElementById('paymentMethod').value;
+  if(!clientId || !sellerId || saleItems.length===0) return alert('Selecione cliente, vendedor e adicione produtos');
+  // enviar venda
+  try{
+    const res = await fetch('http://localhost:3000/sales',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({clientId:parseInt(clientId),vendedorId:parseInt(sellerId),items:saleItems,payment})});
+    const data = await res.json();
+    if(res.ok){
+      alert('Venda finalizada com sucesso!');
+      // gerar cupom (preview) - requisição para obter detalhes completos
+      const saleDetailRes = await fetch(`http://localhost:3000/sales/${data.saleId}`);
+      const saleFull = await saleDetailRes.json();
+      openReceiptWindow(saleFull);
+      // limpar
+      saleItems=[];
+      updateSaleTable();
+      loadDashboard();
+      loadSalesList();
+    } else {
+      alert('Erro ao finalizar venda: ' + (data.error || JSON.stringify(data)));
+    }
+  }catch(e){ console.error(e); alert('Erro ao comunicar com servidor'); }
+}
+
+// open receipt popup for printing
+function openReceiptWindow(s){
+  const w = window.open('','Receipt','height=600,width=400');
+  let html = `<div style="font-family:Arial;font-size:12px;padding:10px;">
+    <h3 style="text-align:center;margin-bottom:10px;">CUPOM DE VENDA</h3>
+    <div><strong>ID:</strong> ${s.id}</div>
+    <div><strong>Data:</strong> ${new Date(s.date).toLocaleString()}</div>
+    <div><strong>Vendedor:</strong> ${s.vendedorName}</div>
+    <div><strong>Cliente:</strong> ${s.clientName}</div>
+	
+	
+    <hr/>
+    <table style="width:100%;border-collapse:collapse;">`;
+  html += `<thead><tr><th style="text-align:left">Produto</th><th>Qtd</th><th>Preço</th><th>Total</th></tr></thead><tbody>`;
+  s.items.forEach(it=>{
+    html += `<tr><td style="text-align:left">${it.productName}</td><td style="text-align:center">${it.qty}</td><td style="text-align:right">${parseFloat(it.price).toFixed(2)}</td><td style="text-align:right">${parseFloat(it.total).toFixed(2)}</td></tr>`;
+  });
+  html += `</tbody></table><hr/>
+    <div style="text-align:right;"><strong>Total: R$ ${parseFloat(s.total).toFixed(2)}</strong></div>
+    <div style="text-align:right;">Comissão: R$ ${parseFloat(s.commission).toFixed(2)}</div>
+    <div style="text-align:right;">Lucro: R$ ${parseFloat(s.total - s.commission).toFixed(2)}</div>
+    <div style="text-align:center;margin-top:12px;">Obrigado pela preferência!</div>
+    </div>`;
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  // deixamos o usuário imprimir manualmente
+}
+
+// -------------------- SALES LIST & FILTER --------------------
+async function loadSalesList(){
+  const start=document.getElementById('salesFilterStart').value;
+  const end=document.getElementById('salesFilterEnd').value;
+  const seller=document.getElementById('salesFilterSeller').value;
+  const params=new URLSearchParams();
+  if(start) params.append('start',start);
+  if(end) params.append('end',end);
+  if(seller) params.append('vendedorId',seller);
+  const res = await fetch(`http://localhost:3000/sales?${params.toString()}`);
+  const data = await res.json();
+  const tbody = document.querySelector('#salesListTable tbody');
+  tbody.innerHTML='';
+  (data || []).forEach(s=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${s.id}</td><td>${new Date(s.date).toLocaleString()}</td><td>${s.vendedorName}</td><td>${s.clientName}</td><td>${parseFloat(s.total).toFixed(2)}</td><td>${parseFloat(s.commission).toFixed(2)}</td>
+      <td>
+        <button onclick='viewSaleDetails(${s.id})'>Ver</button>
+        <button onclick='printSale(${s.id})'>Imprimir</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+async function viewSaleDetails(id){
+  const res = await fetch(`http://localhost:3000/sales/${id}`);
+  const s = await res.json();
+  let msg = `Venda ID ${s.id}\nData: ${new Date(s.date).toLocaleString()}\nVendedor: ${s.vendedorName}\nCliente: ${s.clientName}\n\nItens:\n`;
+  s.items.forEach(it => msg += `${it.productName} - Qtd: ${it.qty} - Total: R$ ${parseFloat(it.total).toFixed(2)}\n`);
+  msg += `\nTotal: R$ ${parseFloat(s.total).toFixed(2)}\nComissão: R$ ${parseFloat(s.commission).toFixed(2)}`;
+  alert(msg);
+}
+
+async function printSale(id){
+  const res = await fetch(`http://localhost:3000/sales/${id}`);
+  const s = await res.json();
+  openReceiptWindow(s);
+}
+
+// -------------------- REPORTS --------------------
+async function loadReportVendors(){ await loadUsers(); }
+
+async function generateReport(){
+  const start=document.getElementById('reportStart').value;
+  const end=document.getElementById('reportEnd').value;
+  const vendedorId=document.getElementById('reportVendor').value;
+  const params=new URLSearchParams({start,end,vendedorId});
+  const res = await fetch(`http://localhost:3000/sales-report?${params.toString()}`);
+  const data=await res.json();
+  const tbody=document.querySelector('#reportTable tbody');
+  tbody.innerHTML='';
+  (data.report || []).forEach(r=>{
+    const profit = (r.total - r.commission);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${new Date(r.date).toLocaleString()}</td><td>${r.vendedorName}</td><td>${r.clientName}</td><td>${parseFloat(r.total).toFixed(2)}</td><td>${parseFloat(r.commission).toFixed(2)}</td><td>${parseFloat(profit).toFixed(2)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// -------------------- STOCK REPORT --------------------
+async function loadStockReport(){
+  const res = await fetch('http://localhost:3000/stock-report');
+  const data = await res.json();
+  const tbody = document.querySelector('#stockTable tbody');
+  tbody.innerHTML='';
+  (data.stock || []).forEach(p=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${p.name}</td><td>${p.code||''}</td><td>${p.stock||0}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// -------------------- LABELS --------------------
+function clearLabelPreview(){
+  document.getElementById('labelText').value='';
+  document.getElementById('labelLogo').value='';
+  document.getElementById('labelPreview').innerHTML='';
+}
+
+document.getElementById('labelLogo')?.addEventListener('change', async function(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    document.getElementById('labelPreview').innerHTML = `<div style="text-align:center;"><img src="${ev.target.result}" style="max-height:60px;"></div>`;
+  };
+  reader.readAsDataURL(f);
+});
+
+function printLabel(){
+  const text = document.getElementById('labelText').value;
+  const size = document.getElementById('labelFontSize').value||12;
+  const bold = document.getElementById('labelBold').value;
+  const align = document.getElementById('labelAlign').value;
+  const logoHtml = document.getElementById('labelPreview').innerHTML || '';
+  const w = window.open('','LabelPrint','height=400,width=400');
+  const content = `<div style="font-family:Arial;padding:8px;">
+    ${logoHtml}
+    <pre style="font-size:${size}px;font-weight:${bold};text-align:${align};white-space:pre-wrap;">${text}</pre>
+    </div>`;
+  w.document.write(content);
+  w.document.close();
+  w.focus();
+  // user chooses printer in print dialog
+  w.print();
+  w.close();
+}
+
+// -------------------- UTIL --------------------
+async function fetchAddress(){
+  const cep=document.getElementById('clientCep').value.replace(/\D/g,'');
+  if(!cep) return;
+  const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+  const data = await res.json();
+  if(data.erro) return alert('CEP não encontrado');
+  document.getElementById('clientAddress').value=`${data.logradouro}, ${data.bairro} - ${data.localidade}/${data.uf}`;
+}
+
+// -------------------- DASHBOARD --------------------
+async function loadDashboard(){
+  try{
+    const p = await fetch('http://localhost:3000/products').then(r=>r.json());
+    const c = await fetch('http://localhost:3000/clients').then(r=>r.json());
+    const s = await fetch('http://localhost:3000/sales-report').then(r=>r.json());
+    document.getElementById('dashboardProducts').innerText=p.length;
+    document.getElementById('dashboardClients').innerText=c.length;
+    document.getElementById('dashboardSales').innerText= s.report ? s.report.length : 0;
+  }catch(e){ console.error(e); }
+}
+
+// initialize: nothing until login
+</script>
+</body>
+</html>
